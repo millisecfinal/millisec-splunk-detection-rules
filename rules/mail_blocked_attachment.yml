@@ -1,0 +1,23 @@
+# MilliSec Blue Team — Splunk Detection Rule (Detection-as-Code)
+name: "MilliSec Mail - Blocked Attachment"
+description: "Detects malicious/blocked e-mail attachments quarantined by Amavis (banned file types, infected, quarantined)."
+author: MilliSec Blue Team
+owasp: "A08:2021 Software & Data Integrity Failures"
+mitre: "T1566.001"
+severity: medium
+severity_num: 3
+status: enabled
+index: mail
+schedule: "*/5 * * * *"
+earliest: "-5m@m"
+latest: "now"
+threshold: 0
+throttle_seconds: 3600
+action: telegram_alert
+search: |
+  index=mail program=amavis
+  | where match(message,"(?i)blocked|banned|infected|quarantine")
+  | rex field=message "<(?<recipient>[^>]+@[^>]+)>"
+  | stats count as blocked latest(message) as sample by recipient
+  | sort - blocked
+

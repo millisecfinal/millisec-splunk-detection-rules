@@ -1,0 +1,23 @@
+# MilliSec Blue Team — Splunk Detection Rule (Detection-as-Code)
+name: "MilliSec OWASP - A01 Path Traversal LFI"
+description: "Detects directory traversal and local file inclusion attempts in HTTP requests (../, /etc/passwd, php://, file://)."
+author: MilliSec Blue Team
+owasp: "A01:2021 Broken Access Control"
+mitre: "T1083 / T1006"
+severity: high
+severity_num: 4
+status: enabled
+index: web
+schedule: "*/5 * * * *"
+earliest: "-5m@m"
+latest: "now"
+threshold: 0
+throttle_seconds: 3600
+action: telegram_alert
+search: |
+  index=web source=millisec-proxy
+  | rex field=log "^(?<clientip>\d+\.\d+\.\d+\.\d+) \S+ \S+ \[[^\]]+\] \"(?<method>[A-Z]+) (?<uri>[^ ]+) [^\"]*\" (?<status>\d{3}) (?<bytes>\d+|-) \"(?<referer>[^\"]*)\" \"(?<useragent>[^\"]*)\""
+  | eval d=lower(urldecode(uri))
+  | where match(d,"\.\./") OR match(d,"/etc/passwd") OR match(d,"/etc/shadow") OR match(d,"php://") OR match(d,"file://") OR match(d,"/proc/self")
+  | table _time clientip method uri status useragent
+

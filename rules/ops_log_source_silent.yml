@@ -1,0 +1,22 @@
+# MilliSec Blue Team — Splunk Detection Rule (Detection-as-Code)
+name: "MilliSec Ops - Log Source Silent"
+description: "Detection-health rule: fires if a monitored log source (web or mail) has stopped sending events for more than 15 minutes."
+author: MilliSec Blue Team
+owasp: "A09:2021 Security Logging & Monitoring Failures"
+mitre: "T1562.008"
+severity: high
+severity_num: 4
+status: enabled
+index: web
+schedule: "*/5 * * * *"
+earliest: "-5m@m"
+latest: "now"
+threshold: 0
+throttle_seconds: 3600
+action: telegram_alert
+search: |
+  | tstats latest(_time) as last_seen where index=web OR index=mail by index
+  | eval minutes_since=round((now()-last_seen)/60,1)
+  | where minutes_since > 15
+  | eval alert_detail="Log source SILENT - no events for ".minutes_since." minutes"
+

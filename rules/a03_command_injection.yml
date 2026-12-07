@@ -1,0 +1,23 @@
+# MilliSec Blue Team — Splunk Detection Rule (Detection-as-Code)
+name: "MilliSec OWASP - A03 Command Injection"
+description: "Detects OS command injection patterns (;id, ;cat, $(), &&, |whoami) in requests."
+author: MilliSec Blue Team
+owasp: "A03:2021 Injection"
+mitre: "T1059"
+severity: critical
+severity_num: 5
+status: enabled
+index: web
+schedule: "*/5 * * * *"
+earliest: "-5m@m"
+latest: "now"
+threshold: 0
+throttle_seconds: 3600
+action: telegram_alert
+search: |
+  index=web source=millisec-proxy
+  | rex field=log "^(?<clientip>\d+\.\d+\.\d+\.\d+) \S+ \S+ \[[^\]]+\] \"(?<method>[A-Z]+) (?<uri>[^ ]+) [^\"]*\" (?<status>\d{3}) (?<bytes>\d+|-) \"(?<referer>[^\"]*)\" \"(?<useragent>[^\"]*)\""
+  | eval d=lower(urldecode(uri))
+  | where match(d,";\s*(id|cat|whoami|ls|uname|nc|bash|sh)") OR match(d,"\$\(") OR match(d,"&&") OR match(d,"\|\s*(id|whoami)")
+  | table _time clientip method uri status useragent
+

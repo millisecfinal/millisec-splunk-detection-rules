@@ -1,0 +1,23 @@
+# MilliSec Blue Team — Splunk Detection Rule (Detection-as-Code)
+name: "MilliSec OWASP - A03 SQL Injection"
+description: "Detects SQL injection patterns (UNION SELECT, OR 1=1, information_schema, sleep(), concat()) in URL-decoded requests."
+author: MilliSec Blue Team
+owasp: "A03:2021 Injection"
+mitre: "T1190"
+severity: critical
+severity_num: 5
+status: enabled
+index: web
+schedule: "*/5 * * * *"
+earliest: "-5m@m"
+latest: "now"
+threshold: 0
+throttle_seconds: 3600
+action: telegram_alert
+search: |
+  index=web source=millisec-proxy
+  | rex field=log "^(?<clientip>\d+\.\d+\.\d+\.\d+) \S+ \S+ \[[^\]]+\] \"(?<method>[A-Z]+) (?<uri>[^ ]+) [^\"]*\" (?<status>\d{3}) (?<bytes>\d+|-) \"(?<referer>[^\"]*)\" \"(?<useragent>[^\"]*)\""
+  | eval d=lower(urldecode(uri))
+  | where match(d,"union\s+select") OR match(d,"\bor\s+1=1") OR match(d,"information_schema") OR match(d,"sleep\(") OR match(d,"concat\(") OR match(d,"'\s+or\s+'")
+  | table _time clientip method uri status useragent
+

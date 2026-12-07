@@ -1,0 +1,24 @@
+# MilliSec Blue Team — Splunk Detection Rule (Detection-as-Code)
+name: "MilliSec Mail - Brute Force"
+description: "Detects mailbox brute-force: a single source IP with many failed IMAP/SMTP authentications on the mail server."
+author: MilliSec Blue Team
+owasp: "A07:2021 Identification & Authentication Failures"
+mitre: "T1110.001"
+severity: high
+severity_num: 4
+status: enabled
+index: mail
+schedule: "*/5 * * * *"
+earliest: "-5m@m"
+latest: "now"
+threshold: 0
+throttle_seconds: 3600
+action: telegram_alert
+search: |
+  index=mail program=dovecot
+  | rex field=message "rip=(?<src_ip>\d+\.\d+\.\d+\.\d+)"
+  | where match(message,"(?i)auth failed|authentication fail|Aborted login|Disconnected \(auth failed")
+  | stats count as failures by src_ip
+  | where failures >= 10
+  | sort - failures
+

@@ -1,0 +1,25 @@
+# MilliSec Blue Team — Splunk Detection Rule (Detection-as-Code)
+name: "MilliSec Mail - Impossible Travel"
+description: "Detects a single mailbox user authenticating from two or more different countries within the search window (impossible travel)."
+author: MilliSec Blue Team
+owasp: "Anomalous Authentication"
+mitre: "T1078"
+severity: high
+severity_num: 4
+status: enabled
+index: mail
+schedule: "*/5 * * * *"
+earliest: "-5m@m"
+latest: "now"
+threshold: 0
+throttle_seconds: 3600
+action: telegram_alert
+search: |
+  index=mail (program=dovecot OR program=postfix)
+  | rex field=message "user=<?(?<mail_user>[^> ]+@[^> ]+)>?"
+  | rex field=message "rip=(?<src_ip>\d+\.\d+\.\d+\.\d+)"
+  | where isnotnull(mail_user) AND isnotnull(src_ip)
+  | iplocation src_ip
+  | stats dc(Country) as countries values(Country) as country_list values(src_ip) as source_ips by mail_user
+  | where countries >= 2
+

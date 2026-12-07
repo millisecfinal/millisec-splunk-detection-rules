@@ -1,0 +1,23 @@
+# MilliSec Blue Team — Splunk Detection Rule (Detection-as-Code)
+name: "MilliSec OWASP - A02 Sensitive Data Exposure"
+description: "Detects attempts to access backup, source-control and secret files that may expose sensitive data (.sql, .bak, .git, .pem, config files)."
+author: MilliSec Blue Team
+owasp: "A02:2021 Cryptographic Failures"
+mitre: "T1552.001"
+severity: high
+severity_num: 4
+status: enabled
+index: web
+schedule: "*/5 * * * *"
+earliest: "-5m@m"
+latest: "now"
+threshold: 0
+throttle_seconds: 3600
+action: telegram_alert
+search: |
+  index=web source=millisec-proxy
+  | rex field=log "^(?<clientip>\d+\.\d+\.\d+\.\d+) \S+ \S+ \[[^\]]+\] \"(?<method>[A-Z]+) (?<uri>[^ ]+) [^\"]*\" (?<status>\d{3}) (?<bytes>\d+|-) \"(?<referer>[^\"]*)\" \"(?<useragent>[^\"]*)\""
+  | eval d=lower(uri)
+  | where match(d,"\.(sql|bak|old|backup|zip|tar|gz|tgz|db|sqlite|dump|conf|config|yml|yaml|ini|pem|key)($|\?)") OR match(d,"/\.git") OR match(d,"/\.svn") OR match(d,"/backup") OR match(d,"/dump")
+  | table _time clientip method uri status useragent
+

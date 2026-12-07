@@ -1,0 +1,24 @@
+# MilliSec Blue Team — Splunk Detection Rule (Detection-as-Code)
+name: "MilliSec OWASP - A01 Directory Enumeration"
+description: "Detects directory/content brute-force: a single IP generating many 404 responses across distinct paths."
+author: MilliSec Blue Team
+owasp: "A01:2021 Broken Access Control"
+mitre: "T1595.003"
+severity: medium
+severity_num: 3
+status: enabled
+index: web
+schedule: "*/5 * * * *"
+earliest: "-5m@m"
+latest: "now"
+threshold: 0
+throttle_seconds: 3600
+action: telegram_alert
+search: |
+  index=web source=millisec-proxy
+  | rex field=log "^(?<clientip>\d+\.\d+\.\d+\.\d+) \S+ \S+ \[[^\]]+\] \"(?<method>[A-Z]+) (?<uri>[^ ]+) [^\"]*\" (?<status>\d{3}) (?<bytes>\d+|-) \"(?<referer>[^\"]*)\" \"(?<useragent>[^\"]*)\""
+  | where status=404
+  | stats count as errors_404 dc(uri) as distinct_paths by clientip
+  | where errors_404 >= 15
+  | sort - errors_404
+
